@@ -1,3 +1,5 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using MusicShow.Application.Interfaces;
 using MusicShow.Application.Services;
@@ -17,35 +19,51 @@ public class Program
         builder.Services.AddDbContext<MusicShowDbContext>(options =>
             options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-        // ── Repositorios ───────────────────────────────────────────────────────
+        // ── Repositorios y Servicios ───────────────────────────────────────────
         builder.Services.AddScoped<IInstrumentoRepository, InstrumentoRepository>();
-
-        // ── Servicios de aplicación ────────────────────────────────────────────
         builder.Services.AddScoped<IInstrumentoService, InstrumentoService>();
 
-        // ── Controladores ──────────────────────────────────────────────────────
         builder.Services.AddControllers();
-
-        // ── Swagger / OpenAPI ──────────────────────────────────────────────────
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
 
-        // ── CORS Configuración (Permitir conexión del frontend) ────────────────
+        // ── 1. CORS Restringido ────────────────────────────────────────────────
+        var origenesPermitidos = builder.Configuration.GetSection("Cors:OrigenesPermitidos").Get<string[]>()
+                                 ?? ["http://localhost:5500", "http://127.0.0.1:5500"];
+
         builder.Services.AddCors(options =>
         {
             options.AddPolicy("PermitirFrontend", policy =>
             {
-                policy.AllowAnyOrigin()
-                      .AllowAnyMethod()
-                      .AllowAnyHeader();
+                policy.WithOrigins(origenesPermitidos)
+                      .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                      .WithHeaders("Content-Type", "X-Api-Key");
             });
         });
 
+        // ── 2. Rate Limiting (Máx. 60 peticiones/min por IP) ───────────────────
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddFixedWindowLimiter("PoliticaGeneral", opt =>
+            {
+                opt.PermitLimit = 60;
+                opt.Window = TimeSpan.FromMinutes(1);
+                opt.QueueLimit = 0;
+            });
+        });
+
+        builder.Services.AddProblemDetails();
+
         var app = builder.Build();
 
-        // ── Pipeline HTTP ──────────────────────────────────────────────────────
-        
-        // Aplicar la política de CORS (¡Debe ir aquí, antes de UseAuthorization!)
+        // ── 3. Manejo global de errores (Oculta rutas internas en producción) ──
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseExceptionHandler();
+        }
+
+        app.UseRateLimiter();
         app.UseCors("PermitirFrontend");
 
         if (app.Environment.IsDevelopment())
@@ -54,13 +72,37 @@ public class Program
             app.UseSwaggerUI(c =>
             {
                 c.SwaggerEndpoint("/swagger/v1/swagger.json", "MusicShow API v1");
-                c.RoutePrefix = string.Empty; // Swagger en la raíz
+                c.RoutePrefix = string.Empty;
             });
         }
 
+        // ── 4. Middleware de API Key Transparente para Escritura ───────────────
+        var apiKeySecreta = builder.Configuration["Seguridad:ApiKey"] ?? "MusicShow_ClaveInterna_2026";
+
+        app.Use(async (context, next) =>
+        {
+            // Permitimos lectura pública (GET) y preflight CORS (OPTIONS) sin clave
+            if (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsOptions(context.Request.Method))
+            {
+                await next();
+                return;
+            }
+
+            // Para POST, PUT, PATCH y DELETE exigimos X-Api-Key
+            if (!context.Request.Headers.TryGetValue("X-Api-Key", out var claveRecibida) ||
+                claveRecibida != apiKeySecreta)
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await context.Response.WriteAsJsonAsync(new { mensaje = "Acceso denegado: clave de operación inválida o ausente." });
+                return;
+            }
+
+            await next();
+        });
+
         app.UseHttpsRedirection();
         app.UseAuthorization();
-        app.MapControllers();
+        app.MapControllers().RequireRateLimiting("PoliticaGeneral");
 
         app.Run();
     }
