@@ -23,6 +23,10 @@ public class Program
         builder.Services.AddScoped<IInstrumentoRepository, InstrumentoRepository>();
         builder.Services.AddScoped<IInstrumentoService, InstrumentoService>();
 
+        builder.Services.AddScoped<IVentaRepository, VentaRepository>();
+        builder.Services.AddScoped<IVentaService, VentaService>();
+        builder.Services.AddScoped<IFacturacionService, FacturacionSimuladaService>();
+
         builder.Services.AddControllers();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
