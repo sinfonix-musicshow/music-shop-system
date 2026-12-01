@@ -58,7 +58,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label text-secondary small">DNI / CUIT</label>
-                            <input type="text" class="form-control input-venta" placeholder="Ej: 47353590" id="inputDni">
+                            <input type="text" class="form-control input-venta" placeholder="Ej: 47353590 (vacío = Consumidor Final)" id="inputDni">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-secondary small">Tipo de Factura</label>
@@ -70,15 +70,20 @@
                         </div>
                     </div>
 
-                    <!-- Caja con jerarquía visual para el resultado del DNI -->
-                    <div class="caja-cliente mt-4 d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="d-block text-secondary small text-uppercase mb-1">Nombre / Razón Social</span>
-                            <span class="fw-semibold fs-5 text-light" id="nombreCliente">CONSUMIDOR FINAL</span>
+                    <!-- Caja con campo editable para Nombre / Razón Social y Condición IVA -->
+                    <div class="caja-cliente mt-4 row g-3 align-items-center mx-0">
+                        <div class="col-md-8 ps-0">
+                            <label for="inputNombreCliente" class="d-block text-secondary small text-uppercase mb-1">Nombre / Razón Social</label>
+                            <input type="text" class="form-control input-venta fw-semibold text-light" id="inputNombreCliente" value="CONSUMIDOR FINAL" placeholder="Ingresá nombre o razón social...">
                         </div>
-                        <div class="text-end">
-                            <span class="d-block text-secondary small text-uppercase mb-1">Condición IVA</span>
-                            <span class="fw-semibold text-light" id="ivaCliente">Consumidor Final</span>
+                        <div class="col-md-4 pe-0">
+                            <label for="selectIvaCliente" class="d-block text-secondary small text-uppercase mb-1">Condición IVA</label>
+                            <select class="form-select input-venta fw-semibold text-light" id="selectIvaCliente">
+                                <option value="Consumidor Final" selected>Consumidor Final</option>
+                                <option value="Responsable Inscripto">Responsable Inscripto</option>
+                                <option value="Monotributista">Monotributista</option>
+                                <option value="Exento">Exento</option>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -94,8 +99,8 @@
                             <input type="number" class="form-control input-venta text-center" value="1" min="1" id="inputCant">
                         </div>
                         <div class="col-md-5 position-relative">
-                            <label class="form-label text-secondary small">Producto (Buscar)</label>
-                            <input type="text" class="form-control input-venta" placeholder="Escribí para buscar..." id="inputBuscarProd" autocomplete="off">
+                            <label class="form-label text-secondary small">Producto (Buscar o escribir libre)</label>
+                            <input type="text" class="form-control input-venta" placeholder="Escribí para buscar o ítem manual..." id="inputBuscarProd" autocomplete="off">
                             
                             <!-- Lista de sugerencias (oculta por defecto) -->
                             <ul class="list-group position-absolute w-100 mt-1 d-none lista-sugerencias shadow-lg" id="sugerenciasProd">
@@ -107,7 +112,7 @@
                             <input type="number" class="form-control input-venta" placeholder="$ 0,00" id="inputPrecioProd">
                         </div>
                         <div class="col-md-2">
-                            <button id="btnAgregarProd" class="btn w-100 text-white fw-semibold" style="background-color: var(--color-naranja); border-radius: 8px; padding: 0.6rem;">
+                            <button type="button" id="btnAgregarProd" class="btn w-100 text-white fw-semibold" style="background-color: var(--color-naranja); border-radius: 8px; padding: 0.6rem;">
                                 Agregar
                             </button>
                         </div>
@@ -146,7 +151,8 @@
                     <div class="text-end">
                         <div class="text-secondary small text-uppercase mb-1">Total a Cobrar</div>
                         <div class="total-cobrar mb-3" id="totalCobrarFinal">$ 0,00</div>
-                        <button id="btnEmitirFactura" class="btn text-white fw-bold px-4 py-3 w-100" style="background-color: var(--color-naranja); border-radius: 12px; transition: all 0.3s; font-size: 1.1rem;">
+
+                        <button type="button" id="btnEmitirFactura" class="btn text-white fw-bold px-4 py-3 w-100" style="background-color: var(--color-naranja); border-radius: 12px; transition: all 0.3s; font-size: 1.1rem;">
                             <i class="bi bi-cloud-arrow-up me-2"></i> Autorizar en ARCA y Emitir
                         </button>
                     </div>
@@ -210,16 +216,16 @@
 
                     <!-- BOTONES DE ACCIÓN TRAS LA EMISIÓN -->
                     <div class="d-flex gap-2 mt-4">
-                        <button id="btnImprimirTicket" class="btn text-white w-50 rounded-pill fw-semibold" style="background-color: var(--color-naranja);">
+                        <button type="button" id="btnImprimirTicket" class="btn text-white w-50 rounded-pill fw-semibold" style="background-color: var(--color-naranja);">
                             <i class="bi bi-printer me-2"></i>Imprimir Ticket
                         </button>
-                        <button id="btnDescargarPdfVenta" class="btn btn-outline-light w-50 rounded-pill fw-semibold">
+                        <button type="button" id="btnDescargarPdfVenta" class="btn btn-outline-light w-50 rounded-pill fw-semibold">
                             <i class="bi bi-file-earmark-pdf me-2"></i>Descargar PDF
                         </button>
                     </div>
 
                     <!-- Botón para iniciar nueva venta -->
-                    <button id="btnNuevaVenta" class="btn btn-outline-secondary w-100 mt-2 rounded-pill">
+                    <button type="button" id="btnNuevaVenta" class="btn btn-outline-secondary w-100 mt-2 rounded-pill">
                         <i class="bi bi-arrow-clockwise me-2"></i>Iniciar Nueva Venta
                     </button>
 
@@ -231,6 +237,9 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Librería para generar PDF real del ticket -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     
     <!-- Script de Lógica del Punto de Venta -->
     <script src="../js/punto-venta.js"></script>

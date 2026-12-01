@@ -19,8 +19,12 @@ public class CrearVentaRequest
 
 public class ItemVentaRequest
 {
-    [Range(1, int.MaxValue, ErrorMessage = "El Id del instrumento es inválido.")]
-    public int InstrumentoId { get; set; }
+    public int? InstrumentoId { get; set; }
+
+    [MaxLength(200, ErrorMessage = "La descripción manual no puede superar los 200 caracteres.")]
+    public string? DescripcionManual { get; set; }
+
+    public decimal? PrecioUnitarioManual { get; set; }
 
     [Range(1, 1000, ErrorMessage = "La cantidad debe ser entre 1 y 1000.")]
     public int Cantidad { get; set; }

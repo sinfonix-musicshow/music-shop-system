@@ -2,29 +2,21 @@ using MusicShow.Domain.Exceptions;
 
 namespace MusicShow.Domain.Entities;
 
-public enum EstadoVenta
-{
-    PendienteFacturacion = 1,
-    Facturada = 2,
-    ErrorFacturacion = 3
-}
-
 public class Venta
 {
-    public int Id { get; private set; }
-    public DateTime Fecha { get; private set; }
+    public int Id { get; set; }
+    public DateTime Fecha { get; set; } = DateTime.UtcNow;
 
-    // Datos del cliente (por defecto Consumidor Final = Doc 99 / 0)
-    public int TipoDocumentoCliente { get; private set; } = 99;
-    public string NumeroDocumentoCliente { get; private set; } = "0";
-    public string NombreCliente { get; private set; } = "Consumidor Final";
+    public int PuntoVenta { get; set; }
+    public int TipoComprobante { get; set; }
+
+    public int TipoDocumentoCliente { get; set; }
+    public string NumeroDocumentoCliente { get; set; } = "0";
+    public string NombreCliente { get; set; } = "Consumidor Final";
 
     public decimal Total { get; private set; }
-    public EstadoVenta Estado { get; private set; }
+    public EstadoVenta Estado { get; private set; } = EstadoVenta.Pendiente;
 
-    // Datos devueltos por ARCA
-    public int PuntoVenta { get; private set; }
-    public int TipoComprobante { get; private set; } // Ej: 11 = Factura C, 6 = Factura B
     public int? NumeroComprobante { get; private set; }
     public string? Cae { get; private set; }
     public DateTime? VencimientoCae { get; private set; }
@@ -36,39 +28,64 @@ public class Venta
     // Constructor requerido por EF Core
     private Venta() { }
 
-    public Venta(int puntoVenta, int tipoComprobante, int tipoDocCliente = 99,
-                 string nroDocCliente = "0", string nombreCliente = "Consumidor Final")
+    public Venta(
+        int puntoVenta,
+        int tipoComprobante,
+        int tipoDocCliente,
+        string nroDocCliente,
+        string nombreCliente)
     {
-        if (puntoVenta <= 0)
-            throw new DomainException("El punto de venta debe ser mayor a 0.");
-
-        Fecha = DateTime.UtcNow;
         PuntoVenta = puntoVenta;
         TipoComprobante = tipoComprobante;
         TipoDocumentoCliente = tipoDocCliente;
-        NumeroDocumentoCliente = string.IsNullOrWhiteSpace(nroDocCliente) ? "0" : nroDocCliente;
-        NombreCliente = string.IsNullOrWhiteSpace(nombreCliente) ? "Consumidor Final" : nombreCliente;
-        Estado = EstadoVenta.PendienteFacturacion;
+        NumeroDocumentoCliente = string.IsNullOrWhiteSpace(nroDocCliente) ? "0" : nroDocCliente.Trim();
+        NombreCliente = string.IsNullOrWhiteSpace(nombreCliente) ? "Consumidor Final" : nombreCliente.Trim();
+        Fecha = DateTime.UtcNow;
+        Estado = EstadoVenta.Pendiente;
     }
 
-    public void AgregarItem(Instrumento instrumento, int cantidad)
+    public void AgregarItem(Instrumento instrumento, int cantidad, decimal? precioOverride = null)
     {
         if (cantidad <= 0)
-            throw new DomainException("La cantidad vendida debe ser mayor a 0.");
+            throw new DomainException("La cantidad debe ser mayor a cero.");
 
-        // Descuenta stock usando tu regla de dominio (lanza DomainException si no alcanza)
-        instrumento.AjustarStock(-cantidad);
+        // Descuenta solo el stock disponible sin bloquear si estaba en 0
+        var cantidadADescontar = Math.Min(instrumento.Stock, cantidad);
+        if (cantidadADescontar > 0)
+        {
+            instrumento.AjustarStock(-cantidadADescontar);
+        }
 
-        var detalle = new DetalleVenta(instrumento.Id, instrumento.Nombre, cantidad, instrumento.Precio);
+        var precioFinal = (precioOverride.HasValue && precioOverride.Value > 0)
+            ? precioOverride.Value
+            : instrumento.Precio;
+
+        var nombreCompleto = $"{instrumento.Marca} {instrumento.Nombre}".Trim();
+        var detalle = new DetalleVenta(instrumento.Id, nombreCompleto, cantidad, precioFinal);
+
         _detalles.Add(detalle);
-        Total = _detalles.Sum(d => d.Subtotal);
+        Total += detalle.Subtotal;
+    }
+
+    public void AgregarItemManual(string descripcion, decimal precioUnitario, int cantidad)
+    {
+        if (string.IsNullOrWhiteSpace(descripcion))
+            throw new DomainException("La descripción del ítem manual es obligatoria.");
+
+        if (precioUnitario <= 0)
+            throw new DomainException("El precio unitario del ítem manual debe ser mayor a cero.");
+
+        if (cantidad <= 0)
+            throw new DomainException("La cantidad debe ser mayor a cero.");
+
+        var detalle = new DetalleVenta(null, descripcion.Trim(), cantidad, precioUnitario);
+
+        _detalles.Add(detalle);
+        Total += detalle.Subtotal;
     }
 
     public void RegistrarFacturacionExitosa(int numeroComprobante, string cae, DateTime vencimientoCae)
     {
-        if (string.IsNullOrWhiteSpace(cae))
-            throw new DomainException("El CAE recibido de ARCA no puede estar vacío.");
-
         NumeroComprobante = numeroComprobante;
         Cae = cae;
         VencimientoCae = vencimientoCae;
@@ -76,9 +93,16 @@ public class Venta
         MensajeErrorArca = null;
     }
 
-    public void RegistrarErrorFacturacion(string error)
+    public void RegistrarErrorFacturacion(string mensajeError)
     {
         Estado = EstadoVenta.ErrorFacturacion;
-        MensajeErrorArca = error;
+        MensajeErrorArca = mensajeError;
     }
+}
+
+public enum EstadoVenta
+{
+    Pendiente = 0,
+    Facturada = 1,
+    ErrorFacturacion = 2
 }

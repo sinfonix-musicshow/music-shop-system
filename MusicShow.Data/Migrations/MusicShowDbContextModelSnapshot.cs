@@ -26,7 +26,7 @@ namespace MusicShow.Data.Migrations
                     b.Property<int>("Cantidad")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("InstrumentoId")
+                    b.Property<int?>("InstrumentoId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("NombreProducto")
@@ -34,6 +34,9 @@ namespace MusicShow.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("PrecioUnitario")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Subtotal")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("VentaId")

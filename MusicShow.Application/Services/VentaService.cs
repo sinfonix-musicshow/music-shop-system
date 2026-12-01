@@ -46,12 +46,21 @@ public class VentaService : IVentaService
 
         foreach (var item in request.Items)
         {
-            var instrumento = await _instrumentoRepo.ObtenerPorIdAsync(item.InstrumentoId);
-            if (instrumento is null || !instrumento.Activo)
-                throw new DomainException($"El instrumento con Id {item.InstrumentoId} no existe o está inactivo.");
+            if (item.InstrumentoId.HasValue && item.InstrumentoId.Value > 0)
+            {
+                var instrumento = await _instrumentoRepo.ObtenerPorIdAsync(item.InstrumentoId.Value);
+                if (instrumento is null || !instrumento.Activo)
+                    throw new DomainException($"El instrumento con Id {item.InstrumentoId.Value} no existe o está inactivo.");
 
-            // Descuenta stock y suma al total (lanza DomainException si no hay stock suficiente)
-            venta.AgregarItem(instrumento, item.Cantidad);
+                venta.AgregarItem(instrumento, item.Cantidad, item.PrecioUnitarioManual);
+            }
+            else
+            {
+                venta.AgregarItemManual(
+                    item.DescripcionManual ?? string.Empty,
+                    item.PrecioUnitarioManual ?? 0,
+                    item.Cantidad);
+            }
         }
 
         // 1. Persistencia segura: guardamos la venta y el descuento de stock antes de llamar a ARCA
@@ -64,7 +73,7 @@ public class VentaService : IVentaService
         if (resultadoFiscal.Exitoso)
         {
             venta.RegistrarFacturacionExitosa(
-                resultadoFiscal.NumeroComprobante,
+                (int)resultadoFiscal.NumeroComprobante,
                 resultadoFiscal.Cae!,
                 resultadoFiscal.VencimientoCae!.Value);
         }

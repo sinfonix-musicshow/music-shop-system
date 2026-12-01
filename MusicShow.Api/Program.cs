@@ -104,7 +104,7 @@ public class Program
             await next();
         });
 
-        app.UseHttpsRedirection();
+        // app.UseHttpsRedirection(); // Comentado porque PM2 corre en HTTP local (puerto 5000)
         app.UseAuthorization();
         app.MapControllers().RequireRateLimiting("PoliticaGeneral");
 

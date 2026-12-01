@@ -1,3 +1,4 @@
 {
-    "dotnet.defaultSolution": "MusicShow.slnx"
+    "dotnet.defaultSolution": "MusicShow.slnx",
+    "liveServer.settings.port": 5501
 }

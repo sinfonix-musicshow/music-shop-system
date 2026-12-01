@@ -1,11 +1,16 @@
 document.addEventListener('DOMContentLoaded', () => {
     // =========================================
-    // 1. VARIABLES GLOBALES Y REFERENCIAS DOM
+    // 1. CONFIGURACIÓN DE API Y SEGURIDAD
     // =========================================
-    const apiUrl = 'http://localhost:5144/api/instrumentos';
-    let productosBD = [];           // Productos traídos desde la API
-    let carritoVenta = [];          // Ítems agregados a la venta actual
-    let productoSeleccionado = null; // Producto temporal del buscador
+    const API_BASE_URL = 'http://localhost:5000/api';
+    const API_KEY = 'MusicShow_ClaveInterna_2026';
+
+    let productosBD = [];
+    let carritoVenta = [];
+    let productoSeleccionado = null;
+    let ultimaFacturaEmitida = null;
+
+    let padronClientes = JSON.parse(localStorage.getItem('musicshow_clientes') || '{}');
 
     // Inputs de Venta y Carga
     const inputBuscar = document.getElementById('inputBuscarProd');
@@ -13,16 +18,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputPrecio = document.getElementById('inputPrecioProd');
     const inputCant = document.getElementById('inputCant');
     const btnAgregar = document.getElementById('btnAgregarProd');
-    
+
     // Tablas y Totales
     const cuerpoTabla = document.getElementById('cuerpoTablaVenta');
     const totalCobrarFinal = document.getElementById('totalCobrarFinal');
     const btnEmitir = document.getElementById('btnEmitirFactura');
 
-    // Datos del Cliente
+    // Datos del Cliente (soporta tanto inputs editables como spans)
     const inputDni = document.getElementById('inputDni');
-    const nombreCliente = document.getElementById('nombreCliente');
-    const ivaCliente = document.getElementById('ivaCliente');
+    const inputNombreCliente = document.getElementById('inputNombreCliente');
+    const spanNombreCliente = document.getElementById('nombreCliente');
+    const selectIvaCliente = document.getElementById('selectIvaCliente');
+    const spanIvaCliente = document.getElementById('ivaCliente');
     const selectFactura = document.getElementById('selectFactura');
 
     // Botones de Acción del Ticket
@@ -30,16 +37,55 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnDescargarPdfVenta = document.getElementById('btnDescargarPdfVenta');
     const btnNuevaVenta = document.getElementById('btnNuevaVenta');
 
+    function obtenerNombreCliente() {
+        if (inputNombreCliente) return inputNombreCliente.value.trim();
+        if (spanNombreCliente) return spanNombreCliente.textContent.trim();
+        return 'CONSUMIDOR FINAL';
+    }
+
+    function establecerNombreCliente(valor) {
+        if (inputNombreCliente) inputNombreCliente.value = valor;
+        if (spanNombreCliente) spanNombreCliente.textContent = valor;
+    }
+
+    function obtenerIvaCliente() {
+        if (selectIvaCliente) return selectIvaCliente.value;
+        if (spanIvaCliente) return spanIvaCliente.textContent.trim();
+        return 'Consumidor Final';
+    }
+
+    function establecerIvaCliente(valor) {
+        if (selectIvaCliente) selectIvaCliente.value = valor;
+        if (spanIvaCliente) spanIvaCliente.textContent = valor;
+    }
+
     // =========================================
-    // 2. CARGAR PRODUCTOS DESDE LA API (.NET)
+    // 2. CARGAR PRODUCTOS Y CLIENTES PREVIOS
     // =========================================
-    function cargarProductos() {
-        fetch(apiUrl)
-            .then(res => res.json())
-            .then(data => {
-                productosBD = data;
-            })
-            .catch(err => console.error("Error al cargar productos para la venta:", err));
+    async function cargarProductos() {
+        try {
+            const res = await fetch(`${API_BASE_URL}/instrumentos`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            productosBD = await res.json();
+        } catch (err) {
+            console.error("Error al cargar productos para la venta:", err);
+        }
+    }
+
+    async function cargarClientesDesdeVentas() {
+        try {
+            const res = await fetch(`${API_BASE_URL}/ventas`);
+            if (!res.ok) return;
+            const ventas = await res.json();
+            ventas.forEach(v => {
+                if (v.numeroDocumentoCliente && v.numeroDocumentoCliente !== '0' && v.nombreCliente !== 'CONSUMIDOR FINAL') {
+                    padronClientes[v.numeroDocumentoCliente] = v.nombreCliente;
+                }
+            });
+            localStorage.setItem('musicshow_clientes', JSON.stringify(padronClientes));
+        } catch (err) {
+            console.warn("No se pudo sincronizar historial de clientes:", err);
+        }
     }
 
     // =========================================
@@ -47,48 +93,42 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================
     if (inputDni) {
         inputDni.addEventListener('input', (e) => {
-            // Limpiar todo lo que no sea número
-            let numeroDocumento = e.target.value.replace(/\D/g, ''); 
+            const numeroDocumento = e.target.value.replace(/\D/g, '');
             e.target.value = numeroDocumento;
 
             if (numeroDocumento.length === 0) {
-                nombreCliente.textContent = 'CONSUMIDOR FINAL';
-                ivaCliente.textContent = 'Consumidor Final';
-                selectFactura.value = 'C';
+                establecerNombreCliente('CONSUMIDOR FINAL');
+                establecerIvaCliente('Consumidor Final');
+                if (selectFactura) selectFactura.value = 'C';
                 return;
             }
 
-            if (numeroDocumento.length > 0 && numeroDocumento.length < 8) {
-                nombreCliente.textContent = 'Buscando datos...';
-                ivaCliente.textContent = '...';
-                return;
-            }
-
-            if (numeroDocumento.length === 8) {
-                nombreCliente.textContent = 'CLIENTE REGISTRADO (SIMULACIÓN)';
-                ivaCliente.textContent = 'Consumidor Final';
-                selectFactura.value = 'C';
-                return;
+            if (padronClientes[numeroDocumento]) {
+                establecerNombreCliente(padronClientes[numeroDocumento]);
+            } else if (inputNombreCliente && obtenerNombreCliente() === 'CONSUMIDOR FINAL') {
+                establecerNombreCliente('');
+            } else if (!inputNombreCliente) {
+                establecerNombreCliente(numeroDocumento.length === 11 ? 'CLIENTE RESPONSABLE INSCRIPTO' : 'CLIENTE CONSUMIDOR FINAL');
             }
 
             if (numeroDocumento.length === 11) {
-                nombreCliente.textContent = 'EMPRESA DE EJEMPLO S.R.L.';
-                ivaCliente.textContent = 'Responsable Inscripto';
-                selectFactura.value = 'A'; // Cambia automáticamente a Factura A
-                return;
+                establecerIvaCliente('Responsable Inscripto');
+                if (selectFactura) selectFactura.value = 'A';
+            } else {
+                establecerIvaCliente('Consumidor Final');
+                if (selectFactura) selectFactura.value = 'C';
             }
         });
     }
 
     // =========================================
-    // 4. BUSCADOR PREDICTIVO DE PRODUCTOS
+    // 4. BUSCADOR PREDICTIVO (INCLUYE STOCK 0)
     // =========================================
     if (inputBuscar) {
         inputBuscar.addEventListener('input', (e) => {
             const termino = e.target.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            listaSugerencias.innerHTML = ''; 
+            listaSugerencias.innerHTML = '';
             productoSeleccionado = null;
-            inputPrecio.value = '';
 
             if (termino.length < 2) {
                 listaSugerencias.classList.add('d-none');
@@ -97,20 +137,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const filtrados = productosBD.filter(prod => {
                 const nombreCompleto = `${prod.marca || ''} ${prod.nombre || ''}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                return nombreCompleto.includes(termino) && prod.stock > 0;
+                return nombreCompleto.includes(termino);
             });
 
             if (filtrados.length > 0) {
                 listaSugerencias.classList.remove('d-none');
                 filtrados.forEach(prod => {
                     const li = document.createElement('li');
-                    li.className = 'list-group-item list-group-item-action bg-transparent text-light border-secondary';
-                    li.textContent = `${prod.marca || ''} ${prod.nombre} - Stock: ${prod.stock}`;
-                    
-                    li.addEventListener('click', () => {
-                        seleccionarProducto(prod);
-                    });
-                    
+                    li.className = 'list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center';
+                    li.style.cursor = 'pointer';
+
+                    const badgeStock = prod.stock > 0
+                        ? `<span class="badge bg-secondary">Stock: ${prod.stock}</span>`
+                        : `<span class="badge bg-danger">Sin stock (0)</span>`;
+
+                    li.innerHTML = `
+                        <span>${prod.marca || ''} ${prod.nombre} - $${prod.precio.toLocaleString('es-AR')}</span>
+                        ${badgeStock}
+                    `;
+
+                    li.addEventListener('click', () => seleccionarProducto(prod));
                     listaSugerencias.appendChild(li);
                 });
             } else {
@@ -119,7 +165,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Ocultar sugerencias al hacer clic afuera
     document.addEventListener('click', (e) => {
         if (inputBuscar && listaSugerencias && !inputBuscar.contains(e.target) && !listaSugerencias.contains(e.target)) {
             listaSugerencias.classList.add('d-none');
@@ -135,67 +180,59 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =========================================
-    // 5. AGREGAR AL CARRITO (FLEXIBLE: INVENTARIO O MANUAL)
+    // 5. AGREGAR AL CARRITO (INVENTARIO O MANUAL)
     // =========================================
     if (btnAgregar) {
         btnAgregar.addEventListener('click', () => {
             const cantidad = parseInt(inputCant.value);
-            let precioManual = parseFloat(inputPrecio.value);
-            let descripcionItem = inputBuscar.value.trim();
+            const precioIngresado = parseFloat(inputPrecio.value);
+            const descripcionEscrita = inputBuscar.value.trim();
 
             if (isNaN(cantidad) || cantidad <= 0) {
-                alert("Ingrese una cantidad válida.");
+                alert("Ingresá una cantidad válida.");
                 return;
             }
 
-            // VENTA MANUAL (sin seleccionar de la lista)
-            if (!productoSeleccionado) {
-                if (isNaN(precioManual) || precioManual <= 0) {
-                    alert("Para un ítem manual, escribí una descripción y un precio válido.");
-                    return;
-                }
-                
-                if (descripcionItem === "") {
-                    descripcionItem = "Varios / Consumidor Final";
-                }
+            if (productoSeleccionado) {
+                const precioFinal = (!isNaN(precioIngresado) && precioIngresado > 0)
+                    ? precioIngresado
+                    : productoSeleccionado.precio;
 
-                carritoVenta.push({
-                    id: 'manual-' + Date.now(),
-                    descripcion: descripcionItem,
-                    precioUnitario: precioManual,
-                    cantidad: cantidad,
-                    esManual: true
-                });
+                const itemExistente = carritoVenta.find(item => item.instrumentoId === productoSeleccionado.id);
 
-            } else {
-                // PRODUCTO DEL INVENTARIO
-                if (cantidad > productoSeleccionado.stock) {
-                    alert(`Stock insuficiente. Solo quedan ${productoSeleccionado.stock} unidades.`);
-                    return;
-                }
-
-                const precioFinal = (!isNaN(precioManual) && precioManual > 0) ? precioManual : productoSeleccionado.precio;
-                const itemExistente = carritoVenta.find(item => item.id === productoSeleccionado.id);
-                
                 if (itemExistente) {
-                    if (itemExistente.cantidad + cantidad > productoSeleccionado.stock) {
-                        alert(`Stock insuficiente para agregar más de este producto.`);
-                        return;
-                    }
                     itemExistente.cantidad += cantidad;
                     itemExistente.precioUnitario = precioFinal;
                 } else {
                     carritoVenta.push({
-                        id: productoSeleccionado.id,
+                        instrumentoId: productoSeleccionado.id,
                         descripcion: `${productoSeleccionado.marca || ''} ${productoSeleccionado.nombre}`.trim(),
                         precioUnitario: precioFinal,
                         cantidad: cantidad,
                         esManual: false
                     });
                 }
+            } else {
+                if (!descripcionEscrita) {
+                    alert("Escribí el nombre del producto o seleccioná uno de la lista.");
+                    inputBuscar.focus();
+                    return;
+                }
+                if (isNaN(precioIngresado) || precioIngresado <= 0) {
+                    alert("Ingresá un precio unitario válido para este producto.");
+                    inputPrecio.focus();
+                    return;
+                }
+
+                carritoVenta.push({
+                    instrumentoId: null,
+                    descripcion: descripcionEscrita,
+                    precioUnitario: precioIngresado,
+                    cantidad: cantidad,
+                    esManual: true
+                });
             }
 
-            // Limpiar inputs
             productoSeleccionado = null;
             inputBuscar.value = '';
             inputPrecio.value = '';
@@ -207,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =========================================
-    // 6. RENDERIZAR TABLA Y TICKET DERECHO
+    // 6. RENDERIZAR TABLA DE ITEMS
     // =========================================
     function actualizarInterfazVenta() {
         cuerpoTabla.innerHTML = '';
@@ -216,7 +253,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (carritoVenta.length === 0) {
             cuerpoTabla.innerHTML = `<tr><td colspan="4" class="text-center text-secondary py-3">No hay productos agregados.</td></tr>`;
             totalCobrarFinal.textContent = '$ 0,00';
-            actualizarTicketPreview([]);
             return;
         }
 
@@ -224,85 +260,133 @@ document.addEventListener('DOMContentLoaded', () => {
             const subtotal = item.precioUnitario * item.cantidad;
             total += subtotal;
 
-            const fila = `
+            const etiquetaManual = item.esManual ? `<span class="badge bg-secondary ms-2" style="font-size: 0.7rem;">Manual</span>` : '';
+
+            cuerpoTabla.innerHTML += `
                 <tr>
                     <td>${item.cantidad}</td>
-                    <td class="fw-semibold text-light">${item.descripcion}</td>
-                    <td>$ ${subtotal.toLocaleString('es-AR', {minimumFractionDigits: 2})}</td>
+                    <td class="fw-semibold text-light">${item.descripcion}${etiquetaManual}</td>
+                    <td>$ ${subtotal.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
                     <td class="text-center">
-                        <button class="btn-accion delete p-0" title="Quitar" onclick="quitarDelCarrito(${index})">
+                        <button type="button" class="btn btn-link p-0" title="Quitar" onclick="quitarDelCarrito(${index})">
                             <i class="bi bi-x-lg text-danger fs-5"></i>
                         </button>
                     </td>
                 </tr>
             `;
-            cuerpoTabla.innerHTML += fila;
         });
 
-        totalCobrarFinal.textContent = `$ ${total.toLocaleString('es-AR', {minimumFractionDigits: 2})}`;
-        actualizarTicketPreview(carritoVenta, total);
+        totalCobrarFinal.textContent = `$ ${total.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
     }
 
-    // Quitar ítem del carrito
-    window.quitarDelCarrito = function(index) {
+    window.quitarDelCarrito = function (index) {
         carritoVenta.splice(index, 1);
         actualizarInterfazVenta();
+    };
+
+    // =========================================
+    // 7. EMITIR FACTURA REAL CONTRA POST /api/ventas
+    // =========================================
+    if (btnEmitir) {
+        btnEmitir.addEventListener('click', async () => {
+            if (carritoVenta.length === 0) {
+                alert("Agregá al menos un producto para emitir la factura.");
+                return;
+            }
+
+            const docLimpio = inputDni ? inputDni.value.trim() : '';
+            const nombreFinal = obtenerNombreCliente().toUpperCase() || "CONSUMIDOR FINAL";
+
+            let tipoDoc = 99;
+            if (docLimpio.length === 11) tipoDoc = 80;
+            else if (docLimpio.length >= 7) tipoDoc = 96;
+
+            const payload = {
+                tipoDocumentoCliente: tipoDoc,
+                numeroDocumentoCliente: docLimpio || "0",
+                nombreCliente: nombreFinal,
+                items: carritoVenta.map(item => ({
+                    instrumentoId: item.instrumentoId,
+                    descripcionManual: item.esManual ? item.descripcion : null,
+                    precioUnitarioManual: item.precioUnitario,
+                    cantidad: item.cantidad
+                }))
+            };
+
+            btnEmitir.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Autorizando en ARCA...`;
+            btnEmitir.disabled = true;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/ventas`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Api-Key': API_KEY
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.mensaje || `Error ${response.status} al registrar la venta.`);
+                }
+
+                if (docLimpio && nombreFinal !== "CONSUMIDOR FINAL") {
+                    padronClientes[docLimpio] = nombreFinal;
+                    localStorage.setItem('musicshow_clientes', JSON.stringify(padronClientes));
+                }
+
+                ultimaFacturaEmitida = data;
+                mostrarComprobanteGenerado(data);
+                await cargarProductos();
+
+                btnEmitir.innerHTML = `<i class="bi bi-check-circle me-2"></i> Factura Emitida`;
+                btnEmitir.style.backgroundColor = '#198754';
+            } catch (error) {
+                alert(`No se pudo emitir la factura: ${error.message}`);
+                btnEmitir.innerHTML = `<i class="bi bi-cloud-arrow-up me-2"></i> Autorizar en ARCA y Emitir`;
+                btnEmitir.disabled = false;
+            }
+        });
     }
 
-    function actualizarTicketPreview(carrito, total = 0) {
-        const contenedorItemsTicket = document.getElementById('ticketItemsContainer');
-        const contenedorTotalTicket = document.getElementById('ticketTotalContainer');
+    function mostrarComprobanteGenerado(venta) {
+        document.getElementById('estadoEsperaTicket').classList.add('d-none');
+        const ticketDiv = document.getElementById('ticketGenerado');
+        ticketDiv.classList.remove('d-none');
 
-        if (!contenedorItemsTicket || !contenedorTotalTicket) return;
+        const tipoFac = selectFactura ? selectFactura.value : 'C';
+        const nroFormateado = `${String(venta.puntoVenta).padStart(4, '0')}-${String(venta.numeroComprobante || venta.id).padStart(8, '0')}`;
+        const tituloComprobante = ticketDiv.querySelector('.ticket-header p.fw-bold');
+        if (tituloComprobante) {
+            tituloComprobante.textContent = `FACTURA ${tipoFac} - N° ${nroFormateado}`;
+        }
 
-        contenedorItemsTicket.innerHTML = '';
+        const fechaObj = new Date(venta.fecha);
+        document.getElementById('ticketFecha').textContent = `FECHA: ${fechaObj.toLocaleDateString('es-AR')}`;
+        document.getElementById('ticketHora').textContent = `HORA: ${fechaObj.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`;
+        document.getElementById('ticketNombreCli').textContent = venta.nombreCliente;
+        document.getElementById('ticketDniCli').textContent = venta.numeroDocumentoCliente === "0" ? "00000000" : venta.numeroDocumentoCliente;
+        document.getElementById('ticketIvaCli').textContent = obtenerIvaCliente();
 
-        carrito.forEach(item => {
-            const subtotal = item.precioUnitario * item.cantidad;
-            contenedorItemsTicket.innerHTML += `
+        const contenedorItems = document.getElementById('ticketItemsContainer');
+        contenedorItems.innerHTML = '';
+        venta.detalles.forEach(det => {
+            contenedorItems.innerHTML += `
                 <div class="d-flex justify-content-between mb-1 small text-light">
-                    <span>${item.cantidad}x ${item.descripcion}</span>
-                    <span>$ ${subtotal.toLocaleString('es-AR', {minimumFractionDigits: 2})}</span>
+                    <span>${det.cantidad}x ${det.nombreProducto}</span>
+                    <span>$ ${det.subtotal.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</span>
                 </div>
             `;
         });
 
-        contenedorTotalTicket.textContent = `$ ${total.toLocaleString('es-AR', {minimumFractionDigits: 2})}`;
-    }
+        document.getElementById('ticketTotalContainer').textContent = `$ ${venta.total.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
 
-    // =========================================
-    // 7. SIMULAR EMISIÓN EN ARCA
-    // =========================================
-    if (btnEmitir) {
-        btnEmitir.addEventListener('click', () => {
-            if (carritoVenta.length === 0) {
-                alert("Agregue al menos un producto para emitir la factura.");
-                return;
-            }
-
-            btnEmitir.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Conectando con ARCA...`;
-            btnEmitir.disabled = true;
-
-            setTimeout(() => {
-                document.getElementById('estadoEsperaTicket').classList.add('d-none');
-                document.getElementById('ticketGenerado').classList.remove('d-none');
-                
-                const dniInput = document.getElementById('inputDni').value || "00000000";
-                const nomCli = document.getElementById('nombreCliente').textContent || "CONSUMIDOR FINAL";
-                const condIva = document.getElementById('ivaCliente').textContent || "Consumidor Final";
-
-                document.getElementById('ticketDniCli').textContent = dniInput;
-                document.getElementById('ticketNombreCli').textContent = nomCli;
-                document.getElementById('ticketIvaCli').textContent = condIva;
-                
-                const ahora = new Date();
-                document.getElementById('ticketFecha').textContent = `FECHA: ${ahora.toLocaleDateString()}`;
-                document.getElementById('ticketHora').textContent = `HORA: ${ahora.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
-
-                btnEmitir.innerHTML = `<i class="bi bi-check-circle me-2"></i> Factura Emitida`;
-                btnEmitir.style.backgroundColor = '#198754'; 
-            }, 2000);
-        });
+        const caeStrong = ticketDiv.querySelector('.ticket-qr strong');
+        if (caeStrong) {
+            caeStrong.textContent = venta.cae || 'PENDIENTE DE CAE';
+        }
     }
 
     // =========================================
@@ -311,16 +395,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnNuevaVenta) {
         btnNuevaVenta.addEventListener('click', () => {
             carritoVenta = [];
+            ultimaFacturaEmitida = null;
             actualizarInterfazVenta();
-            
-            document.getElementById('inputDni').value = '';
-            nombreCliente.textContent = 'CONSUMIDOR FINAL';
-            ivaCliente.textContent = 'Consumidor Final';
-            selectFactura.value = 'C';
-            
+
+            if (inputDni) inputDni.value = '';
+            establecerNombreCliente('CONSUMIDOR FINAL');
+            establecerIvaCliente('Consumidor Final');
+            if (selectFactura) selectFactura.value = 'C';
+
             document.getElementById('estadoEsperaTicket').classList.remove('d-none');
             document.getElementById('ticketGenerado').classList.add('d-none');
-            
+
             btnEmitir.innerHTML = `<i class="bi bi-cloud-arrow-up me-2"></i> Autorizar en ARCA y Emitir`;
             btnEmitir.style.backgroundColor = 'var(--color-naranja)';
             btnEmitir.disabled = false;
@@ -328,47 +413,107 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 // =========================================
-    // 9. FUNCIONALIDAD DE IMPRIMIR Y DESCARGAR
+    // 9. IMPRIMIR Y DESCARGAR COMPROBANTE EN PDF (VERSION BLANCA)
     // =========================================
     if (btnImprimirTicket) {
-        btnImprimirTicket.addEventListener('click', () => {
-            window.print();
-        });
+        btnImprimirTicket.addEventListener('click', () => window.print());
     }
 
     if (btnDescargarPdfVenta) {
-        btnDescargarPdfVenta.addEventListener('click', () => {
-            const nroFactura = "0001-00004582";
-            const cliente = (document.getElementById('ticketNombreCli')?.textContent || "CONSUMIDOR_FINAL").trim().replace(/\s+/g, '_');
-            const total = document.getElementById('ticketTotalContainer')?.textContent || "$ 0,00";
-            const fecha = document.getElementById('ticketFecha')?.textContent || "";
-            const hora = document.getElementById('ticketHora')?.textContent || "";
+        btnDescargarPdfVenta.addEventListener('click', async () => {
+            if (!ultimaFacturaEmitida) return;
 
-            // Contenido simulado del archivo
-            const datosComprobante = `========================================
-MUSIC SHOW - COMPROBANTE DE VENTA
-========================================
-Factura C N°: ${nroFactura}
-${fecha} | ${hora}
-Cliente: ${cliente}
-Total: ${total}
-CAE ARCA: 73489274928374
-========================================`;
+            const tipoFac = selectFactura ? selectFactura.value : 'C';
+            const nroFactura = `${String(ultimaFacturaEmitida.puntoVenta).padStart(4, '0')}-${String(ultimaFacturaEmitida.numeroComprobante || ultimaFacturaEmitida.id).padStart(8, '0')}`;
+            const cliente = ultimaFacturaEmitida.nombreCliente.trim().replace(/\s+/g, '_');
+            const nombreArchivo = `Factura_${tipoFac}_${nroFactura}_${cliente}.pdf`;
 
-            // 1. Crear el archivo en memoria (Blob)
-            const blob = new Blob([datosComprobante], { type: 'application/pdf' });
-            const url = URL.createObjectURL(blob);
-            
-            // 2. Crear un enlace invisible y forzar el clic de descarga nativo
-            const enlace = document.createElement('a');
-            enlace.href = url;
-            enlace.download = `Factura_${nroFactura}_${cliente}.pdf`;
-            document.body.appendChild(enlace);
-            enlace.click();
-            
-            // 3. Limpieza de memoria
-            document.body.removeChild(enlace);
-            URL.revokeObjectURL(url);
+            const fechaObj = new Date(ultimaFacturaEmitida.fecha);
+            const fechaStr = fechaObj.toLocaleDateString('es-AR');
+            const horaStr = fechaObj.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+            const dniStr = ultimaFacturaEmitida.numeroDocumentoCliente === "0" ? "00000000" : ultimaFacturaEmitida.numeroDocumentoCliente;
+            const ivaStr = obtenerIvaCliente();
+            const vtoCaeStr = ultimaFacturaEmitida.vencimientoCae
+                ? new Date(ultimaFacturaEmitida.vencimientoCae).toLocaleDateString('es-AR')
+                : '-';
+
+            const filasItemsHtml = ultimaFacturaEmitida.detalles.map(det => `
+                <tr>
+                    <td style="padding: 6px 0; color: #111111; font-size: 13px;">${det.cantidad}x ${det.nombreProducto}</td>
+                    <td style="padding: 6px 0; color: #111111; font-size: 13px; text-align: right; white-space: nowrap;">$ ${det.subtotal.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>
+                </tr>
+            `).join('');
+
+            // Plantilla aislada en blanco limpio para impresión / PDF
+            const contenedorPdf = document.createElement('div');
+            contenedorPdf.style.width = '400px';
+            contenedorPdf.style.backgroundColor = '#ffffff';
+            contenedorPdf.style.padding = '12px';
+            contenedorPdf.innerHTML = `
+                <div style="width: 100%; box-sizing: border-box; background-color: #ffffff; color: #111111; font-family: 'Segoe UI', Arial, sans-serif; padding: 22px; border: 1px dashed #999999; border-radius: 10px;">
+                    <div style="text-align: center; border-bottom: 1px dashed #999999; padding-bottom: 14px; margin-bottom: 14px;">
+                        <h2 style="margin: 0 0 4px 0; color: #000000; font-size: 20px; letter-spacing: 1px;">MUSIC SHOW</h2>
+                        <p style="margin: 0; color: #555555; font-size: 12px;">Ayacucho 247, Tucumán</p>
+                        <p style="margin: 2px 0 0 0; color: #555555; font-size: 12px;">CUIT: 30-71548920-4</p>
+                        <p style="margin: 2px 0 0 0; color: #555555; font-size: 11px;">Ing. Brutos: 924-123456-7 | Inicio Act.: 01/03/2020</p>
+                        <p style="margin: 12px 0 0 0; color: #000000; font-weight: bold; font-size: 14px;">FACTURA ${tipoFac} - N° ${nroFactura}</p>
+                    </div>
+
+                    <div style="font-size: 12px; color: #222222; margin-bottom: 14px; line-height: 1.6;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>FECHA: ${fechaStr}</span>
+                            <span>HORA: ${horaStr}</span>
+                        </div>
+                        <div style="margin-top: 8px; text-transform: uppercase;">
+                            <div><strong>CLIENTE:</strong> ${ultimaFacturaEmitida.nombreCliente}</div>
+                            <div><strong>DNI/CUIT:</strong> ${dniStr}</div>
+                            <div><strong>CONDICIÓN:</strong> ${ivaStr}</div>
+                        </div>
+                    </div>
+
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid #333333; color: #000000; font-size: 12px;">
+                                <th style="text-align: left; padding-bottom: 6px;">DESCRIPCIÓN</th>
+                                <th style="text-align: right; padding-bottom: 6px;">IMPORTE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filasItemsHtml}
+                        </tbody>
+                    </table>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #333333; margin-top: 16px; padding-top: 12px; color: #000000; font-weight: bold; font-size: 16px;">
+                        <span>TOTAL</span>
+                        <span>$ ${ultimaFacturaEmitida.total.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</span>
+                    </div>
+
+                    <div style="text-align: center; border-top: 1px dashed #999999; margin-top: 18px; padding-top: 14px;">
+                        <div style="font-size: 11px; color: #555555;">Código de Autorización ARCA (CAE):</div>
+                        <div style="font-size: 14px; font-weight: bold; color: #000000; letter-spacing: 1px; margin-top: 2px;">${ultimaFacturaEmitida.cae || 'PENDIENTE DE CAE'}</div>
+                        <div style="font-size: 11px; color: #555555; margin-top: 4px;">Vto. CAE: ${vtoCaeStr}</div>
+                    </div>
+                </div>
+            `;
+
+            const opcionesPdf = {
+                margin:      0,
+                filename:    nombreArchivo,
+                image:       { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollY: 0, width: 400 },
+                jsPDF:       { unit: 'px', format: [400, 560], orientation: 'portrait' }
+            };
+
+            try {
+                await html2pdf().set(opcionesPdf).from(contenedorPdf).save();
+            } catch (err) {
+                console.error("Error al generar PDF:", err);
+                alert("No se pudo generar el PDF.");
+            }
         });
     }
+
+    cargarProductos();
+    cargarClientesDesdeVentas();
+    actualizarInterfazVenta();
 });
