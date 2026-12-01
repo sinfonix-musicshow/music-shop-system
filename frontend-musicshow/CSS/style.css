@@ -1,4 +1,13 @@
 /* Configuración general y transición suave para el cambio de tema */
+
+
+html{
+    scroll-behavior: smooth;
+    /* Evita que el navbar fijo tape los títulos al hacer clic en los enlaces ancla */
+    scroll-padding-top: 100px;
+    font-size: 75%;
+}
+
 body {
 
     font-family: 'Montserrat', sans-serif;
@@ -6,11 +15,6 @@ body {
     padding-top: 90px; /* Compensa la altura del navbar fijo */
 }
 
-html{
-    scroll-behavior: smooth;
-    /* Evita que el navbar fijo tape los títulos al hacer clic en los enlaces ancla */
-    scroll-padding-top: 100px;
-}
 
 /* Estilo de botón flotante whatssApp */
 .btn-flotante {

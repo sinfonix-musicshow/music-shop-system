@@ -1,5 +1,21 @@
 /* frontend-musicshow/CSS/admin-style.css */
 
+/* Escala compacta global para que entre más información sin scrollear */
+html {
+    font-size: 80%; /* 1rem = 13.6px en lugar de 16px */
+}
+
+/* Ajuste fino para que la barra fija y el ticket sticky aprovechen el espacio */
+.sub-navbar {
+    margin-top: 72px;
+    margin-bottom: 1.5rem;
+}
+
+.ticket-preview {
+    top: 80px !important;
+    padding: 1.25rem;
+}
+
 :root {
     /* Variables de color de la marca para el Backoffice */
     --color-morado: #2C0F42; 
@@ -394,3 +410,4 @@ select.input-venta option {
     color: #000;
     border-color: #fff;
 }
+
