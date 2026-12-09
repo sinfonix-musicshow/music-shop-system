@@ -54,7 +54,7 @@ function normalizarProducto(item) {
  * Trae todos los productos activos desde Directus
  */
 async function obtenerProductosDirectus() {
-    const respuesta = await fetch(`${COLECCION_PRODUCTOS}?limit=-1&sort=-Id`);
+    const respuesta = await fetch(`${COLECCION_PRODUCTOS}?limit=-1&sort=-id`);
     if (!respuesta.ok) {
         throw new Error(`Error HTTP Directus: ${respuesta.status}`);
     }
