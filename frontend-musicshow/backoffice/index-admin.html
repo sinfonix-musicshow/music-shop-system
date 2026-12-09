@@ -20,7 +20,7 @@
             <!-- Marca Izquierda -->
             <div class="d-flex align-items-center gap-2">
                 <a href="index-admin.html" class="text-decoration-none d-flex align-items-center gap-2">
-                <span class="fs-5 fw-bold text-uppercase tracking-wider text-white">MUSIC SHOW</span>
+                    <span class="fs-5 fw-bold text-uppercase tracking-wider text-white">MUSIC SHOW</span>
                 </a>
                 
                 <span class="badge text-dark bg-light ms-2 fw-bold" style="font-size: 0.75rem;">Gestión</span>
@@ -28,7 +28,6 @@
 
             <!-- Botón Derecha -->
             <div>
-                <!-- La ruta apunta al index principal fuera de la carpeta backoffice -->
                 <a href="../../index.html" class="btn btn-outline-custom rounded-pill px-4 py-2 fw-semibold" target="_blank">
                     <i class="bi bi-box-arrow-up-right me-2"></i> Ver catálogo Público
                 </a>
@@ -46,56 +45,16 @@
             <h1 class="fw-normal fs-2">¿Qué querés hacer hoy?</h1>
         </div>
 
-        <!-- Grilla de Opciones -->
-        <div class="row g-4 justify-content-center mx-auto" style="max-width: 950px;">
+        <!-- Opción Única Centrada: Administrar Web (Directus CMS) -->
+        <div class="row g-4 justify-content-center mx-auto" style="max-width: 550px;">
             
-            <!-- MÓDULO 1: Inventario -->
-            <div class="col-md-6">
-                <a href="inventario.html" class="text-decoration-none text-light">
-                    <div class="card admin-card h-100 p-4">
-                        <div class="card-body d-flex flex-column align-items-start p-0">
-                            <i class="bi bi-box-seam display-5 mb-3"></i>
-                            <h4 class="fw-bold mb-2">Inventario</h4>
-                            <p class="text-white-50 mb-0">Ver todos los productos físicos, ingresar mercadería y ajustar el stock disponible.</p>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
-            <!-- MÓDULO 2: Registrar Venta -->
-            <div class="col-md-6">
-                <a href="punto-venta.html" class="text-decoration-none text-light">
-                    <div class="card admin-card h-100 p-4">
-                        <div class="card-body d-flex flex-column align-items-start p-0">
-                            <i class="bi bi-receipt display-5 mb-3"></i>
-                            <h4 class="fw-bold mb-2">Registrar Venta</h4>
-                            <p class="text-white-50 mb-0">Generar cobros, aplicar descuentos y emitir comprobantes electrónicos (AFIP).</p>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
-            <!-- MÓDULO 3: Historial de Facturas -->
-            <div class="col-md-6">
-                <a href="historial.html" class="text-decoration-none text-light">
-                    <div class="card admin-card h-100 p-4">
-                        <div class="card-body d-flex flex-column align-items-start p-0">
-                            <i class="bi bi-clock-history display-5 mb-3"></i>
-                            <h4 class="fw-bold mb-2">Historial de Facturas</h4>
-                            <p class="text-white-50 mb-0">Consultar y reimprimir las facturas de las ventas registradas anteriormente.</p>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
-            <!-- MÓDULO 4: Administrar Web -->
-            <div class="col-md-6">
-                <a href="http://localhost:8055" target="_blank" class="text-decoration-none text-light">
-                    <div class="card admin-card h-100 p-4">
-                        <div class="card-body d-flex flex-column align-items-start p-0">
-                            <i class="bi bi-globe display-5 mb-3"></i>
+            <div class="col-12">
+                <a href="http://localhost:8055/admin" id="btn-administrar-web" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-light">
+                    <div class="card admin-card h-100 p-4 text-center">
+                        <div class="card-body d-flex flex-column align-items-center p-0">
+                            <i class="bi bi-globe display-4 mb-3"></i>
                             <h4 class="fw-bold mb-2">Administrar Web</h4>
-                            <p class="text-white-50 mb-0">Decidir qué productos del inventario se muestran en el catálogo público de los clientes.</p>
+                            <p class="text-white-50 mb-0">Cargar instrumentos, actualizar precios, fotos, descripciones y elegir qué artículos se muestran en el catálogo público.</p>
                         </div>
                     </div>
                 </a>
@@ -104,7 +63,14 @@
         </div>
     </main>
 
-    <!-- Bootstrap JS -->
+    <!-- Bootstrap JS y conexión centralizada -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script>
+        const btnAdminWeb = document.getElementById('btn-administrar-web');
+        if (btnAdminWeb && typeof DIRECTUS_URL !== 'undefined') {
+            btnAdminWeb.href = `${DIRECTUS_URL}/admin`;
+        }
+    </script>
 </body>
 </html>
