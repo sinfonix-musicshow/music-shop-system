@@ -1,75 +1,73 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. Obtener el ID del producto desde la URL (ej: producto.html?id=1)
+document.addEventListener('DOMContentLoaded', async () => {
     const parametrosURL = new URLSearchParams(window.location.search);
     const idProducto = parametrosURL.get('id');
 
     if (!idProducto) {
-        console.error("No se especificó un ID de producto en la URL.");
         return;
     }
 
-    // Apuntamos al puerto 5000 donde está tu PM2
-    const apiUrl = `http://localhost:5000/api/instrumentos/${idProducto}`;
+    try {
+        const producto = await obtenerProductoPorIdDirectus(idProducto);
 
-    // 2. Fetch a la API de .NET
-    fetch(apiUrl)
-        .then(respuesta => {
-            if (!respuesta.ok) throw new Error(`HTTP Error: ${respuesta.status}`);
-            return respuesta.json();
-        })
-        .then(producto => {
-            console.log("Producto recibido de la API:", producto);
-            
-            // 3. Referencias a los IDs exactos de tu producto.html
-            const elBreadModelo = document.getElementById('bread-modelo');
-            const elTitulo = document.getElementById('titulo-producto');
-            const elPrecio = document.getElementById('precio-producto');
-            const elDesc = document.getElementById('desc-producto');
-            const elImg = document.getElementById('img-producto');
-            const elSpecs = document.getElementById('specs-producto');
+        const elBreadModelo = document.getElementById('bread-modelo');
+        const elTitulo = document.getElementById('titulo-producto');
+        const elPrecio = document.getElementById('precio-producto');
+        const elDesc = document.getElementById('desc-producto');
+        const elImg = document.getElementById('img-producto');
+        const elSpecs = document.getElementById('specs-producto');
 
-            // Mapeo flexible para soportar tanto camelCase como PascalCase desde C#
-            const nombre = producto.nombre || producto.Nombre || '';
-            const marca = producto.marca || producto.Marca || '';
-            const precio = producto.precio || producto.Precio || 0;
-            const descripcion = producto.descripcion || producto.Descripcion || '';
-            const urlImagen = producto.urlImagen || producto.UrlImagen || '';
-            const categoria = producto.categoria || producto.Categoria || '';
-            const stock = producto.stock ?? producto.Stock ?? 0;
+        const nombreCompleto = `${producto.marca} ${producto.nombre}`.trim();
 
-            const nombreCompleto = `${marca} ${nombre}`.trim();
+        if (elBreadModelo) elBreadModelo.textContent = nombreCompleto;
+        if (elTitulo) elTitulo.textContent = nombreCompleto;
 
-            // 4. Inyectar datos en el HTML
-            if (elBreadModelo) elBreadModelo.textContent = nombreCompleto;
-            if (elTitulo) elTitulo.textContent = nombreCompleto;
-            
-            if (elPrecio) {
-                elPrecio.textContent = `$ ${precio.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
-            }
+        if (elPrecio) {
+            elPrecio.textContent = `$ ${producto.precio.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
+        }
 
-            if (elDesc) {
-                elDesc.textContent = descripcion ? descripcion : 'Sin descripción disponible para este artículo.';
-            }
+        if (elDesc) {
+            elDesc.textContent = producto.descripcion || 'Sin descripción disponible para este artículo.';
+        }
 
-            if (elImg) {
-                if (urlImagen) {
-                    elImg.src = urlImagen;
-                    elImg.alt = nombreCompleto;
-                } else {
-                    elImg.src = '../img/music show.jpeg'; // Imagen por defecto si viene vacía
-                }
-            }
+        if (elImg) {
+            elImg.src = producto.imagenFinal || '../img/music show.jpeg';
+            elImg.alt = nombreCompleto;
+        }
 
-            if (elSpecs) {
-                elSpecs.innerHTML = `
-                    <li><strong>Categoría:</strong> ${categoria ? categoria.toUpperCase() : 'GENERAL'}</li>
-                    <li><strong>Stock disponible:</strong> ${stock} unidades</li>
-                    <li><strong>Garantía:</strong> 6 meses oficial</li>
-                `;
-            }
-        })
-        .catch(error => {
-            // Un solo bloque catch al final para manejar cualquier fallo
-            console.error("Error al cargar detalle del producto:", error);
-        });
+        if (elSpecs) {
+            const lineasExtras = producto.especificaciones
+                ? producto.especificaciones
+                    .split('\n')
+                    .map(linea => linea.trim())
+                    .filter(linea => linea !== '')
+                    .map(linea => {
+                        const indiceDosPuntos = linea.indexOf(':');
+                        if (indiceDosPuntos > 0) {
+                            const etiqueta = linea.slice(0, indiceDosPuntos).trim();
+                            const valor = linea.slice(indiceDosPuntos + 1).trim();
+                            return `<li><strong>${etiqueta}:</strong> ${valor}</li>`;
+                        }
+                        return `<li>${linea}</li>`;
+                    })
+                    .join('')
+                : '';
+
+            elSpecs.innerHTML = `
+                ${lineasExtras}
+                ${producto.codigo ? `<li><strong>Código:</strong> ${producto.codigo}</li>` : ''}
+                <li><strong>Categoría:</strong> ${producto.categoria ? producto.categoria.toUpperCase() : 'GENERAL'}</li>
+                <li><strong>Stock disponible:</strong> ${producto.stock > 0 ? `${producto.stock} unidades` : 'Consultar disponibilidad'}</li>
+                <li><strong>Garantía:</strong> 6 meses oficial</li>
+            `;
+        }
+
+        const btnWsp = document.getElementById('btn-consultar-wsp');
+        if (btnWsp) {
+            const mensaje = encodeURIComponent(`Hola Music Show! Quiero consultar por el artículo: ${nombreCompleto} (${producto.codigo || 'ID ' + producto.id})`);
+            btnWsp.href = `https://wa.me/5493815136085?text=${mensaje}`;
+        }
+
+    } catch (error) {
+        console.error("Error al cargar detalle del producto desde Directus:", error);
+    }
 });
