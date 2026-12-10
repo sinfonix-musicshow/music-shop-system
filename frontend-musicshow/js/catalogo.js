@@ -1,37 +1,15 @@
 // ==========================================
 // 1. TEMAS Y MODO OSCURO/CLARO
 // ==========================================
-function alternarTema() {
-    const htmlElement = document.documentElement;
-    const temaActual = htmlElement.getAttribute("data-bs-theme");
-    const nuevoTema = temaActual === "dark" ? "light" : "dark";
-    
-    aplicarTema(nuevoTema);
-    localStorage.setItem("musicShowTema", nuevoTema);
-}
+document.documentElement.setAttribute("data-bs-theme", "dark");
+localStorage.removeItem("musicShowTema");
 
-function aplicarTema(tema) {
-    const htmlElement = document.documentElement;
-    const iconoTema = document.getElementById("iconoTema");
-    
-    htmlElement.setAttribute("data-bs-theme", tema);
-    if (!iconoTema) return;
-    
-    if (tema === "dark") {
-        iconoTema.className = "bi bi-sun-fill";
-        iconoTema.style.color = "#ffc107"; 
-    } else {
-        iconoTema.className = "bi bi-moon-stars-fill";
-        iconoTema.style.color = "#ffffff"; 
-    }
-}
 
 // ==========================================
 // 2. ANIMACIÓN AL HACER SCROLL (RECURRENTE)
 // ==========================================
 document.addEventListener("DOMContentLoaded", () => {
-    const temaGuardado = localStorage.getItem("musicShowTema");
-    if (temaGuardado) aplicarTema(temaGuardado);
+    document.documentElement.setAttribute("data-bs-theme", "dark");
 
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -66,8 +44,6 @@ function moverCarruselUniversal(idCarrusel, direccion) {
 // ==========================================
 function crearTarjetaCarruselIndex(producto, etiquetaExtra = null) {
     const precioBase = producto.precio;
-    const precioLista = precioBase * 1.15;
-    const envioGratis = precioBase > 500000;
     const tituloCompleto = `${producto.marca} ${producto.nombre}`.trim();
 
     const imagenHtml = producto.imagenFinal
@@ -78,16 +54,14 @@ function crearTarjetaCarruselIndex(producto, etiquetaExtra = null) {
         <a href="frontend-musicshow/vistas-publicas/producto.html?id=${producto.id}" class="card card-producto flex-shrink-0 border-0 bg-transparent text-decoration-none text-body">
             <div class="position-relative mb-3 overflow-hidden rounded-2">
                 ${imagenHtml}
+                ${etiquetaExtra ? `
                 <div class="position-absolute bottom-0 start-0 d-flex flex-column gap-1 p-0 mb-3 ms-2">
-                    ${etiquetaExtra ? `<span class="etiqueta-envio fw-bold text-white px-2 py-1 small">${etiquetaExtra}</span>` : ''}
-                    ${envioGratis ? `<span class="etiqueta-envio fw-bold text-white px-2 py-1 small">ENVÍO GRATIS</span>` : ''}
-                </div>
+                    <span class="etiqueta-envio fw-bold text-white px-2 py-1 small">${etiquetaExtra}</span>
+                </div>` : ''}
             </div>
             <div class="card-body p-0 text-start">
                 <h5 class="fw-bold fs-6 text-uppercase mb-2 titulo-producto">${tituloCompleto}</h5>
-                <p class="text-muted text-decoration-line-through small mb-1">$ ${precioLista.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</p>
-                <p class="fw-extrabold mb-1">Transferencia/cash: $ ${precioBase.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</p>
-                <p class="text-muted small mb-0">Lista: $ ${precioLista.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</p>
+                <p class="fw-extrabold fs-5 mb-0">$ ${precioBase.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</p>
             </div>
         </a>
     `;
@@ -112,21 +86,20 @@ async function inicializarCarruselesIndex() {
         }
 
         if (carruselNovedades) {
-            // Muestra los marcados como Novedad que no estén ya en Destacados;
-            // si ninguno tiene tilde, muestra los últimos ingresos que no sean destacados
             const marcadosNovedad = productos.filter(p => p.novedad && !idsDestacados.has(p.id));
             const listaNovedades = marcadosNovedad.length > 0
                 ? marcadosNovedad
                 : productos.filter(p => !idsDestacados.has(p.id)).slice(0, 8);
 
             carruselNovedades.innerHTML = listaNovedades.length > 0
-                ? listaNovedades.map(p => crearTarjetaCarruselIndex(p, 'NUEVO INGRESO')).join('')
+                ? listaNovedades.map(p => crearTarjetaCarruselIndex(p, p.novedad ? 'NUEVO INGRESO' : null)).join('')
                 : '<div class="text-white-50 py-3">No hay novedades para mostrar.</div>';
         }
     } catch (error) {
         console.error("Error cargando carruseles desde Directus:", error);
     }
 }
+
 // ==========================================
 // 5. CARGA Y FILTRADO DE PRODUCTOS (CATÁLOGO)
 // ==========================================
@@ -196,9 +169,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         productosAMostrar.forEach(producto => {
             const precioBase = producto.precio;
-            const precioLista = precioBase * 1.15; 
-            const descuento = 15; 
-            const envioGratis = precioBase > 500000; 
             const tituloCompleto = `${producto.marca} ${producto.nombre}`.trim();
             
             const tarjetaHTML = `
@@ -211,20 +181,17 @@ document.addEventListener("DOMContentLoaded", async () => {
                                     ? `<img src="${producto.imagenFinal}" alt="${tituloCompleto}" class="w-100 h-100" style="object-fit: cover;">` 
                                     : `<div class="emoji-placeholder w-100 h-100 d-flex align-items-center justify-content-center text-white" style="font-size: 5rem;">${producto.emojiIcon}</div>`
                                 }
-                                
+                                ${producto.novedad ? `
                                 <div class="badges-container">
-                                    <span class="badge-descuento">-${descuento}% OFF</span>
-                                    ${envioGratis ? `<span class="badge-envio">ENVÍO GRATIS</span>` : ''}
-                                </div>
+                                    <span class="badge-envio">NUEVO INGRESO</span>
+                                </div>` : ''}
                             </div>
                             
                             <div class="card-body p-0">
                                 <h5 class="producto-titulo fw-bold text-uppercase">${tituloCompleto}</h5>
                                 
                                 <div class="precios-container text-start">
-                                    <div class="precio-tachado">$ ${precioLista.toLocaleString('es-AR', {minimumFractionDigits: 2})}</div>
-                                    <div class="precio-cash">Transferencia/cash: <strong>$ ${precioBase.toLocaleString('es-AR', {minimumFractionDigits: 2})}</strong></div>
-                                    <div class="precio-lista">Lista: $ ${precioLista.toLocaleString('es-AR', {minimumFractionDigits: 2})}</div>
+                                    <div class="precio-cash"><strong>$ ${precioBase.toLocaleString('es-AR', {minimumFractionDigits: 2})}</strong></div>
                                 </div>
                             </div>
                             

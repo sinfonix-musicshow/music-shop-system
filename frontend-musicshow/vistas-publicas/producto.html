@@ -46,7 +46,7 @@
 
             <!-- DERECHA: Contacto -->
             <div class="col-5 d-flex justify-content-end align-items-center z-1">
-                <a href="#seccionContacto" class="btn-contacto d-flex align-items-center text-white text-decoration-none gap-2">
+                <a href="../../index.html#seccionContacto" class="btn-contacto d-flex align-items-center text-white text-decoration-none gap-2">
                     <i class="bi bi-person fs-4"></i>
                     <span class="fw-semibold d-none d-md-block fs-6">Contáctanos</span>
                 </a>
@@ -540,6 +540,7 @@
         <div class="col-lg-6">
             <div class="tarjeta-detalle p-3 position-relative overflow-hidden rounded-4" style="border: 1px solid var(--bs-border-color);">
                 <img src="" id="img-producto" class="img-fluid w-100 rounded-3 object-fit-cover" style="aspect-ratio: 1/1;" alt="Cargando imagen...">
+                <div id="galeria-miniaturas" class="d-flex gap-2 mt-3 overflow-x-auto"></div>
             </div>
         </div>
 
@@ -577,7 +578,7 @@
                     <h6 class="text-warning fw-bold mb-3" style="color: #f37a1f !important;">CONSULTARNOS POR:</h6>
                     <div class="d-flex gap-2">
                         <!-- El nro de WhatsApp corregido -->
-                        <a href="https://wa.me/5493815136085" target="_blank" class="btn btn-whatsapp-custom flex-fill rounded-5 py-2">
+                        <a href="https://wa.me/5493815136085" id="btn-consultar-wsp" target="_blank" class="btn btn-whatsapp-custom flex-fill rounded-5 py-2">
                             <i class="bi bi-whatsapp fs-5"></i>
                         </a>
                         <a href="https://www.facebook.com/MUSICSHOWTUCUMAN" target="_blank" class="btn btn-facebook-custom flex-fill rounded-5 py-2">
@@ -643,7 +644,7 @@
                 </div>
 
                 <!-- Datos rápidos debajo de los iconos -->
-                <div class="d-flex flex-column gap-2 text-white-50 small">
+                <div class="d-flex flex-column gap-2 text-white-50 fs-5">
                     <p class="mb-0"><strong class="text-white">Teléfono:</strong> 3815136085</p>
                     <p class="mb-0"><strong class="text-white">Gmail:</strong> musicshowtucuman@gmail.com</p>
                 </div>
@@ -658,10 +659,10 @@
     </div>
 </footer>
 
-<!-- Botón Izquierdo: Cambiar Tema (Modo Claro / Oscuro) -->
-<button id="btnCambiarTema" class="btn-flotante btn-flotante-izq shadow-lg" onclick="alternarTema()" title="Cambiar color de la página">
-    <i class="bi bi-sun-fill" id="iconoTema"></i>
-</button>
+<!-- Botón Izquierdo: Facebook Music Show -->
+<a href="https://www.facebook.com/MUSICSHOWTUCUMAN?locale=es_LA" class="btn-flotante btn-flotante-izq shadow-lg" target="_blank" rel="noopener noreferrer" title="Visitar Facebook de Music Show">
+    <i class="bi bi-facebook"></i>
+</a>
 
 <!-- Botón Derecho: Contacto WhatsApp -->
 <a href="https://wa.me/5493815136085?text=Hola%20Music%20Show!" class="btn-flotante btn-flotante-der shadow-lg" target="_blank" rel="noopener noreferrer" title="Contactar por WhatsApp">

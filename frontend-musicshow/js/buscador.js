@@ -1,35 +1,49 @@
 // frontend-musicshow/js/buscador.js
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Seleccionamos el input y el botón por sus clases
-    const inputBuscador = document.querySelector('.input-buscador');
-    const btnBuscar = document.querySelector('.btn-buscar-texto');
+    const inputsBuscador = document.querySelectorAll('.input-buscador');
+    const btnsBuscar = document.querySelectorAll('.btn-buscar-texto');
 
-    function ejecutarBusqueda() {
-        const termino = inputBuscador.value.trim();
-        if (termino !== "") {
-            // Verificamos si estamos en el index o en una página interna para ajustar la ruta
-            const esIndex = window.location.pathname.endsWith('index.html') || window.location.pathname === '/';
-            
-            const rutaCatalogo = esIndex 
-                ? 'frontend-musicshow/vistas-publicas/catalogo.html' 
-                : 'catalogo.html'; // Si ya estamos dentro de vistas-publicas
-            
-            // Redirigimos pasando el texto en la URL
-            window.location.href = `${rutaCatalogo}?buscar=${encodeURIComponent(termino)}`;
-        }
+    // Si venimos de una búsqueda (?buscar=...), mostramos el término en los inputs
+    const paramsActuales = new URLSearchParams(window.location.search);
+    const terminoActual = paramsActuales.get('buscar');
+    if (terminoActual) {
+        inputsBuscador.forEach(inp => { inp.value = terminoActual; });
     }
 
-    if (btnBuscar && inputBuscador) {
-        // Ejecutar al hacer clic en el botón
-        btnBuscar.addEventListener('click', ejecutarBusqueda);
-        
-        // Ejecutar al presionar la tecla Enter
-        inputBuscador.addEventListener('keypress', (e) => {
+    function ejecutarBusqueda(terminoRaw) {
+        const termino = (terminoRaw || '').trim();
+        if (termino === "") return;
+
+        const esIndex = window.location.pathname.endsWith('index.html') ||
+                        window.location.pathname === '/' ||
+                        !window.location.pathname.includes('/vistas-publicas/');
+
+        const rutaCatalogo = esIndex
+            ? 'frontend-musicshow/vistas-publicas/catalogo.html'
+            : 'catalogo.html';
+
+        window.location.assign(`${rutaCatalogo}?buscar=${encodeURIComponent(termino)}`);
+    }
+
+    inputsBuscador.forEach(input => {
+        input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                ejecutarBusqueda();
+                ejecutarBusqueda(input.value);
             }
         });
-    }
+    });
+
+    btnsBuscar.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const contenedor = btn.closest('.buscador-minimalista') || btn.parentElement;
+            const inputCercano = contenedor ? contenedor.querySelector('.input-buscador') : null;
+            const valor = inputCercano
+                ? inputCercano.value
+                : Array.from(inputsBuscador).map(i => i.value.trim()).find(Boolean) || '';
+            ejecutarBusqueda(valor);
+        });
+    });
 });

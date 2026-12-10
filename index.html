@@ -513,11 +513,11 @@
     <!-- Contenido Principal -->
     <main>
         <!-- HERO BANNER -->
-        <section class="hero-showroom-seccion overflow-hidden position-relative mb-5 mt-5">
+        <section class="hero-showroom-seccion overflow-hidden position-relative mb-5">
             <div class="container-fluid p-0">
-                <div class="row g-0">
+                <div class="row g-0 flex-nowrap flex-md-wrap overflow-x-auto hero-scroll-movil">
                     
-                    <div class="col-md-4 position-relative overflow-hidden hero-card-wrapper">
+                    <div class="col-10 col-sm-8 col-md-4 flex-shrink-0 position-relative overflow-hidden hero-card-wrapper">
                         <div class="hero-imagen bg-guitarra"></div>
                         <div class="hero-capa d-flex flex-column justify-content-end p-4 p-lg-5 text-white">
                             <span class="badge bg-morado align-self-start mb-2 px-3 py-2 text-uppercase fw-bold text-white small">Instrumentos</span>
@@ -529,7 +529,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-4 position-relative overflow-hidden hero-card-wrapper border-start-md border-end-md">
+                    <div class="col-10 col-sm-8 col-md-4 flex-shrink-0 position-relative overflow-hidden hero-card-wrapper border-start-md border-end-md">
                         <div class="hero-imagen bg-percusion"></div>
                         <div class="hero-capa d-flex flex-column justify-content-end p-4 p-lg-5 text-white">
                             <span class="badge bg-naranja align-self-start mb-2 px-3 py-2 text-uppercase fw-bold text-white small">Percusión</span>
@@ -541,7 +541,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-4 position-relative overflow-hidden hero-card-wrapper">
+                    <div class="col-10 col-sm-8 col-md-4 flex-shrink-0 position-relative overflow-hidden hero-card-wrapper">
                         <div class="hero-imagen bg-teclados"></div>
                         <div class="hero-capa d-flex flex-column justify-content-end p-4 p-lg-5 text-white">
                             <span class="badge bg-morado align-self-start mb-2 px-3 py-2 text-uppercase fw-bold text-white small">Sintetizadores</span>
@@ -717,7 +717,7 @@
                             <span class="small">WhatsApp</span>
                         </a>
                     </div>
-                    <div class="d-flex flex-column gap-2 text-white-50 small">
+                    <div class="d-flex flex-column gap-2 text-white-50 fs-5">
                         <p class="mb-0"><strong class="text-white">Teléfono:</strong> 3815136085</p>
                         <p class="mb-0"><strong class="text-white">Gmail:</strong> musicshowtucuman@gmail.com</p>
                     </div>
@@ -731,9 +731,11 @@
     </footer>
 
     <!-- Botones Flotantes -->
-    <button id="btnCambiarTema" class="btn-flotante btn-flotante-izq shadow-lg" onclick="alternarTema()" title="Cambiar color de la página">
-        <i class="bi bi-sun-fill" id="iconoTema"></i>
-    </button>
+
+    <!-- Botón Izquierdo: Facebook Music Show -->
+    <a href="https://www.facebook.com/MUSICSHOWTUCUMAN?locale=es_LA" class="btn-flotante btn-flotante-izq shadow-lg" target="_blank" rel="noopener noreferrer" title="Visitar Facebook de Music Show">
+        <i class="bi bi-facebook"></i>
+    </a>
 
     <a href="https://wa.me/5493815136085?text=Hola%20Music%20Show!" class="btn-flotante btn-flotante-der shadow-lg" target="_blank" rel="noopener noreferrer" title="Contactar por WhatsApp">
         <i class="bi bi-whatsapp"></i>

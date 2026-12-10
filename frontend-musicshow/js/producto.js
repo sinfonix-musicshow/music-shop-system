@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const elPrecio = document.getElementById('precio-producto');
         const elDesc = document.getElementById('desc-producto');
         const elImg = document.getElementById('img-producto');
+        const elGaleria = document.getElementById('galeria-miniaturas');
         const elSpecs = document.getElementById('specs-producto');
 
         const nombreCompleto = `${producto.marca} ${producto.nombre}`.trim();
@@ -34,10 +35,32 @@ document.addEventListener('DOMContentLoaded', async () => {
             elImg.alt = nombreCompleto;
         }
 
+        if (elGaleria && elImg && Array.isArray(producto.galeria) && producto.galeria.length > 1) {
+            elGaleria.innerHTML = producto.galeria.map((url, idx) => `
+                <img src="${url}"
+                     alt="${nombreCompleto} - vista ${idx + 1}"
+                     class="miniatura-galeria rounded-2 object-fit-cover flex-shrink-0 ${idx === 0 ? 'border border-2 border-warning' : 'opacity-75'}"
+                     style="width: 72px; height: 72px; cursor: pointer;"
+                     data-url="${url}">
+            `).join('');
+
+            elGaleria.querySelectorAll('.miniatura-galeria').forEach(thumb => {
+                thumb.addEventListener('click', () => {
+                    elImg.src = thumb.dataset.url;
+                    elGaleria.querySelectorAll('.miniatura-galeria').forEach(t => {
+                        t.classList.remove('border', 'border-2', 'border-warning');
+                        t.classList.add('opacity-75');
+                    });
+                    thumb.classList.add('border', 'border-2', 'border-warning');
+                    thumb.classList.remove('opacity-75');
+                });
+            });
+        }
+
         if (elSpecs) {
             const lineasExtras = producto.especificaciones
                 ? producto.especificaciones
-                    .split('\n')
+                    .split(/[|\n]+/)
                     .map(linea => linea.trim())
                     .filter(linea => linea !== '')
                     .map(linea => {
@@ -52,13 +75,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                     .join('')
                 : '';
 
-            elSpecs.innerHTML = `
-                ${lineasExtras}
-                ${producto.codigo ? `<li><strong>Código:</strong> ${producto.codigo}</li>` : ''}
-                <li><strong>Categoría:</strong> ${producto.categoria ? producto.categoria.toUpperCase() : 'GENERAL'}</li>
-                <li><strong>Stock disponible:</strong> ${producto.stock > 0 ? `${producto.stock} unidades` : 'Consultar disponibilidad'}</li>
-                <li><strong>Garantía:</strong> 6 meses oficial</li>
-            `;
+            const itemsOpcionales = [
+                producto.codigo ? `<li><strong>Código:</strong> ${producto.codigo}</li>` : '',
+                producto.garantia ? `<li><strong>Garantía:</strong> ${producto.garantia}</li>` : '',
+                producto.stock > 0 ? `<li><strong>Stock disponible:</strong> ${producto.stock} unidades</li>` : ''
+            ].filter(Boolean).join('');
+
+            elSpecs.innerHTML = `${lineasExtras}${itemsOpcionales}`;
         }
 
         const btnWsp = document.getElementById('btn-consultar-wsp');

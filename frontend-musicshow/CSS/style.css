@@ -46,12 +46,18 @@ body {
     color: white;
 }
 
-/* Posición y color específico Tema (Izquierda) */
 .btn-flotante-izq {
     left: 25px;
-    background-color: var(--bs-body-color); /* Se adapta automáticamente: negro en modo claro, blanco en modo oscuro */
-    color: var(--bs-body-bg);
+    background-color: #1877F2;
+    color: #ffffff;
 }
+
+.btn-flotante-izq:hover {
+    background-color: #145dbf;
+    color: #ffffff;
+    transform: scale(1.1);
+}
+
 
 
 
@@ -195,9 +201,17 @@ background-color: transparent !important;
     transition: color 0.3s ease, transform 0.2s ease;
 }
 
+.btn-contacto {
+    font-size: 1.2rem !important;
+}
+
+.btn-contacto i {
+    font-size: 1.75rem !important;
+}
+
 .btn-menu:hover, .btn-contacto:hover {
-    color: var(--color-naranja) !important; /* Interacción naranja */
-    transform: translateY(-2px); /* Pequeño salto visual */
+    color: var(--color-naranja) !important;
+    transform: translateY(-2px);
 }
 
 /* ==========================================
@@ -623,6 +637,11 @@ FOOTER
     transition: transform 0.3s ease;
 }
 
+.footer-link-item a {
+    font-size: 1.25rem;
+    letter-spacing: 0.5px;
+}
+
 .footer-link-item a:hover {
     color: var(--color-naranja) !important;
 }
@@ -887,4 +906,36 @@ PREGUNTAS FRECUENTES
     border-color: var(--color-naranja, #fd7e14);
     transform: translateY(-2px);
     color: #ffffff !important;
+}
+/* ==========================================
+/* ==========================================
+   HERO DESLIZABLE EN MÓVIL (SCROLL-SNAP)
+============================================= */
+@media (max-width: 767.98px) {
+    .logo-navbar {
+        width: 115px;
+        height: 115px;
+    }
+
+    .hero-scroll-movil {
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .hero-scroll-movil::-webkit-scrollbar {
+        display: none;
+    }
+
+    .hero-scroll-movil .hero-card-wrapper {
+        scroll-snap-align: start;
+        height: 410px !important;
+        min-height: 410px !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .hero-scroll-movil .hero-imagen {
+        height: 100% !important;
+    }
 }
