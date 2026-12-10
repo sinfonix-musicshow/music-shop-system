@@ -59,8 +59,6 @@ body {
 }
 
 
-
-
 /* ------------------------------------------------------------------------- */
 
 :root {
@@ -864,6 +862,7 @@ SOBRE NOSOTROS
     color: #ffffff;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
@@ -906,36 +905,4 @@ PREGUNTAS FRECUENTES
     border-color: var(--color-naranja, #fd7e14);
     transform: translateY(-2px);
     color: #ffffff !important;
-}
-/* ==========================================
-/* ==========================================
-   HERO DESLIZABLE EN MÓVIL (SCROLL-SNAP)
-============================================= */
-@media (max-width: 767.98px) {
-    .logo-navbar {
-        width: 115px;
-        height: 115px;
-    }
-
-    .hero-scroll-movil {
-        scroll-snap-type: x mandatory;
-        scroll-behavior: smooth;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-    }
-
-    .hero-scroll-movil::-webkit-scrollbar {
-        display: none;
-    }
-
-    .hero-scroll-movil .hero-card-wrapper {
-        scroll-snap-align: start;
-        height: 410px !important;
-        min-height: 410px !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .hero-scroll-movil .hero-imagen {
-        height: 100% !important;
-    }
 }
