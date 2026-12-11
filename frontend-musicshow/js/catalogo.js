@@ -74,7 +74,6 @@ async function inicializarCarruselesIndex() {
 
     try {
         const productos = await obtenerProductosDirectus();
-        if (productos.length === 0) return;
 
         const destacados = productos.filter(p => p.destacado);
         const idsDestacados = new Set(destacados.map(p => p.id));
