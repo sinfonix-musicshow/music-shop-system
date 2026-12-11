@@ -331,15 +331,15 @@ background-color: transparent !important;
 
 /* URLs de las imágenes temáticas de alta definición - Corregido */
 .bg-guitarra {
-    background-image: linear-gradient(rgba(42, 16, 64, 0.45), rgba(0, 0, 0, 0.7)), url('https://images.unsplash.com/photo-1550985616-10810253b84d?auto=format&fit=crop&q=80&w=1200');
+    background-image: linear-gradient(rgba(42, 16, 64, 0.45), rgba(0, 0, 0, 0.7)), url('../img/hero-1.jpg');
 }
 
 .bg-percusion {
-    background-image: linear-gradient(rgba(42, 16, 64, 0.45), rgba(0, 0, 0, 0.7)), url('https://images.pexels.com/photos/30169605/pexels-photo-30169605.jpeg')
+    background-image: linear-gradient(rgba(42, 16, 64, 0.45), rgba(0, 0, 0, 0.7)), url('../img/hero-2.jpg')
 }
 
 .bg-teclados {
-    background-image: linear-gradient(rgba(42, 16, 64, 0.45), rgba(0, 0, 0, 0.7)), url('https://images.unsplash.com/photo-1552422535-c45813c61732?auto=format&fit=crop&q=80&w=1200');
+    background-image: linear-gradient(rgba(42, 16, 64, 0.45), rgba(0, 0, 0, 0.7)), url('../img/hero-3.jpg');
 }
 
 /* EFECTOS AL PASAR EL CURSOR (HOVER) */
