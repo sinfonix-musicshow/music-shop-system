@@ -5,8 +5,8 @@ const ES_LOCAL = window.location.hostname === 'localhost' || window.location.hos
 
 // Cuando subas Directus a tu VPS, cambiás la segunda URL por tu dominio real
 const DIRECTUS_URL = ES_LOCAL 
-    ? 'http://localhost:8055' 
-    : 'https://admin.musicshowtucuman.com.ar';
+    ? 'https://musicshow-admin.onrender.com' 
+    : 'https://musicshow-admin.onrender.com';
 
 const COLECCION_PRODUCTOS = `${DIRECTUS_URL}/items/Instrumentos`;
 
