@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const btnWsp = document.getElementById('btn-consultar-wsp');
         if (btnWsp) {
             const mensaje = encodeURIComponent(`Hola Music Show! Quiero consultar por el artículo: ${nombreCompleto} (${producto.codigo || 'ID ' + producto.id})`);
-            btnWsp.href = `https://wa.me/5493815136085?text=${mensaje}`;
+            btnWsp.href = `https://wa.me/5493813027472?text=${mensaje}`;
         }
 
     } catch (error) {
