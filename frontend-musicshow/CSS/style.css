@@ -960,3 +960,19 @@ PREGUNTAS FRECUENTES
     filter: brightness(1.15);
     transform: scale(1.05);
 }
+
+.buscador-minimalista .btn-buscar-texto {
+    background-color: var(--color-morado, #8a2be2) !important;
+    border: none !important;
+    color: #ffffff !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    font-size: 0.95rem !important;
+    line-height: 1 !important;
+}
